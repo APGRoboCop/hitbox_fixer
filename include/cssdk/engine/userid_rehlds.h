@@ -38,9 +38,10 @@ enum AUTH_IDTYPE
 	AUTH_IDTYPE_LOCAL	= 3
 };
 
+// Engine ABI: the field order must never change (checked in struct.h).
 typedef struct USERID_s
 {
-	uint64 m_SteamID;
 	int idtype;
+	uint64 m_SteamID;
 	unsigned int clientip;
 } USERID_t;

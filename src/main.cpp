@@ -569,7 +569,7 @@ void HL_StudioProcessGait(player_anim_params_s& params)
 	if (params.final_angles[1] < -0) params.final_angles[1] += 360.0f;
 	params.prevangles[1] = params.final_angles[1];
 
-	if (params.gaitsequence >= g_pstudiohdr->numseq)
+	if (params.gaitsequence < 0 || params.gaitsequence >= g_pstudiohdr->numseq)
 		params.gaitsequence = 0;
 
 	pseqdesc = (mstudioseqdesc_t*)((byte*)g_pstudiohdr + g_pstudiohdr->seqindex) + params.gaitsequence;

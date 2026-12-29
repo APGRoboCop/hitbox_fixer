@@ -1,6 +1,8 @@
 #ifndef _STRUCT_H_
 #define _STRUCT_H_
 
+#include <cstddef>
+
 #include "net.h"
 #include "progs.h"
 #include "delta_packet.h"
@@ -18,25 +20,29 @@ typedef struct client_frame_s
 	packet_entities_t entities;
 } client_frame_t;
 
+// Engine ABI: the engine owns this memory, so the field order must never change.
+// Ignore any "reorder fields to reduce size" suggestion (e.g. PVS-Studio V802).
 typedef struct usercmd_s
 {
+	short	lerp_msec;      // Interpolation time on client
+	byte	msec;           // Duration in ms of command
 	vec3_t	viewangles;     // Command view angles.
-	vec3_t	impact_position;
 
 // intended velocities
 	float	forwardmove;    // Forward velocity.
 	float	sidemove;       // Sideways velocity.
 	float	upmove;         // Upward velocity.
-	int		impact_index;
-
-	short	lerp_msec;      // Interpolation time on client
-	unsigned short  buttons;  // Attack buttons
-	byte	msec;           // Duration in ms of command
 	byte	lightlevel;     // Light level at spot where we are standing.
+	unsigned short  buttons;  // Attack buttons
 	byte    impulse;          // Impulse command issued.
 	byte	weaponselect;	// Current weapon id
+
+// Experimental player impact stuff.
+	int		impact_index;
+	vec3_t	impact_position;
 } usercmd_t;
 
+// Engine ABI: see usercmd_t above, the field order must never change.
 struct client_t
 {
 	qboolean active;
@@ -95,6 +101,21 @@ struct client_t
 	double m_lastvoicetime;
 	int m_sendrescount;
 };
+
+// Layout guards: a mismatch here makes the plugin read wrong client data and crash the server.
+static_assert(sizeof(void*) == 4, "The engine is 32-bit, build this plugin as 32-bit (Win32 / -m32)");
+static_assert(sizeof(usercmd_t) == 52 && offsetof(usercmd_t, lerp_msec) == 0 && offsetof(usercmd_t, viewangles) == 4
+	&& offsetof(usercmd_t, buttons) == 30 && offsetof(usercmd_t, impact_position) == 40, "usercmd_t must match the engine layout");
+static_assert(offsetof(USERID_t, idtype) == 0, "USERID_t must match the engine layout");
+#ifdef _WIN32
+static_assert(sizeof(USERID_t) == 24, "USERID_t must match the engine layout");
+static_assert(sizeof(client_t) == 20504 && offsetof(client_t, frames) == 13720 && offsetof(client_t, edict) == 19356
+	&& offsetof(client_t, lw) == 20212, "client_t must match the engine layout");
+#else
+static_assert(sizeof(USERID_t) == 16, "USERID_t must match the engine layout");
+static_assert(sizeof(client_t) == 20212 && offsetof(client_t, frames) == 13440 && offsetof(client_t, edict) == 19076
+	&& offsetof(client_t, lw) == 19924, "client_t must match the engine layout");
+#endif
 
 struct player_anim_params_s
 {

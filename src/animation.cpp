@@ -998,7 +998,7 @@ void EXT_FUNC HL_StudioSetupBones(model_t* pModel, float frame, int sequence, co
 	{
 		qboolean	copy_bones = true;
 
-		if (player_params[player].gaitsequence >= g_pstudiohdr->numseq)
+		if (player_params[player].gaitsequence < 0 || player_params[player].gaitsequence >= g_pstudiohdr->numseq)
 			player_params[player].gaitsequence = 0;
 
 		pseqdesc = (mstudioseqdesc_t*)((byte*)g_pstudiohdr + g_pstudiohdr->seqindex) + player_params[player].gaitsequence;
