@@ -1047,9 +1047,9 @@ void EXT_FUNC HL_StudioSetupBones(model_t* pModel, float frame, int sequence, co
 void CS_StudioProcessParams(int player, player_anim_params_s& params)
 {
 	auto cl = api->GetClient(player);
-	if (!cl || !cl->edict)
+	if (!cl || !cl.edict())
 		return;
-	auto pModel = api->GetModel(cl->edict->v.modelindex);
+	auto pModel = api->GetModel(cl.edict()->v.modelindex);
 	if (!pModel)
 		return;
 	g_pstudiohdr = (studiohdr_t*)IEngineStudio.Mod_Extradata(pModel);

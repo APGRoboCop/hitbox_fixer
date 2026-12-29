@@ -40,6 +40,7 @@
 #include "patternscan.h"
 
 #include "struct.h"
+#include "engine_client.h"
 #include "api.h"
 #undef DLLEXPORT
 #ifdef _WIN32

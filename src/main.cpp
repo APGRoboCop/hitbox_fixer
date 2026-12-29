@@ -93,20 +93,20 @@ void TestFunc(uint32_t host_id, float t, float frac, uintptr_t sequence)
 	{
 		auto cl = api->GetClient(i);
 		player_params[i] = player_params_history[host_id].hist[SV_UPDATE_MASK & sequence][i];
-		if (cl == _host_client || !cl->active)
+		if (cl == _host_client || !cl.active())
 			continue;
 
-		auto model = api->GetModel(cl->edict->v.modelindex);
+		auto model = api->GetModel(cl.edict()->v.modelindex);
 		CS_StudioSetupBones(
 			model,
-			cl->edict->v.frame,
-			cl->edict->v.sequence,
-			cl->edict->v.angles,
-			cl->edict->v.origin,
-			cl->edict->v.controller,
-			cl->edict->v.blending,
+			cl.edict()->v.frame,
+			cl.edict()->v.sequence,
+			cl.edict()->v.angles,
+			cl.edict()->v.origin,
+			cl.edict()->v.controller,
+			cl.edict()->v.blending,
 			-1,
-			cl->edict);
+			cl.edict());
 		memcpy(&g_pRotationMatrixCopy, g_pRotationMatrix, sizeof(g_pRotationMatrixCopy));
 		memcpy(&g_pBoneTransformCopy, g_pBoneTransform, sizeof(g_pBoneTransformCopy));
 	}
@@ -119,25 +119,25 @@ void (StartFramePost)()
 	for (int id = 1; id <= maxclients; id++)
 	{
 		auto cl = api->GetClient(id-1);
-		if (!cl || !cl->active)
+		if (!cl || !cl.active())
 			continue;
 
 		entity_state_t state;
 		state.number = id;
-		state.sequence = cl->edict->v.sequence;
-		state.gaitsequence = cl->edict->v.gaitsequence;
-		state.frame = cl->edict->v.frame;
-		state.angles = cl->edict->v.angles;
-		state.origin = cl->edict->v.origin;
-		state.animtime = cl->edict->v.animtime;
-		state.framerate = cl->edict->v.framerate;
-		state.controller[0] = cl->edict->v.controller[0];
-		state.controller[1] = cl->edict->v.controller[1];
-		state.controller[2] = cl->edict->v.controller[2];
-		state.controller[3] = cl->edict->v.controller[3];
-		state.blending[0] = cl->edict->v.blending[1];
-		state.blending[1] = cl->edict->v.blending[1];
-		state.controller[3] = cl->edict->v.controller[3];
+		state.sequence = cl.edict()->v.sequence;
+		state.gaitsequence = cl.edict()->v.gaitsequence;
+		state.frame = cl.edict()->v.frame;
+		state.angles = cl.edict()->v.angles;
+		state.origin = cl.edict()->v.origin;
+		state.animtime = cl.edict()->v.animtime;
+		state.framerate = cl.edict()->v.framerate;
+		state.controller[0] = cl.edict()->v.controller[0];
+		state.controller[1] = cl.edict()->v.controller[1];
+		state.controller[2] = cl.edict()->v.controller[2];
+		state.controller[3] = cl.edict()->v.controller[3];
+		state.blending[0] = cl.edict()->v.blending[1];
+		state.blending[1] = cl.edict()->v.blending[1];
+		state.controller[3] = cl.edict()->v.controller[3];
 		ProcessAnimParams(id-1, 0,
 			player_params_history[0].hist[SV_UPDATE_MASK & (ServerFrameId)][id-1],
 			player_params_history[0].hist[SV_UPDATE_MASK & (ServerFrameId - 1)][id-1],
@@ -152,12 +152,10 @@ void (PlayerPreThinkPre)(edict_t* pEntity)
 {
 	const auto host_id = ENTINDEX(pEntity);
 	auto _host_client = api->GetClient(host_id-1);
-	client_t* cl;
 	float cl_interptime = 0.f;
 	entity_state_t* state;
 	sv_adjusted_positions_t* pos;
 	int i;
-	client_frame_t* frame;
 	vec3_t origin;
 	vec3_t delta;
 	float realtime = g_engfuncs.pfnTime();
@@ -167,25 +165,26 @@ void (PlayerPreThinkPre)(edict_t* pEntity)
 	vec3_t maxs;
 
 	nofind = 1;
-	if (_host_client->fakeclient)
+	if (_host_client.fakeclient())
 		RETURN_META(MRES_IGNORED);
 
-	if (!MDLL_AllowLagCompensation() || sv_unlag->value == 0.0f || !_host_client->lw || !_host_client->lc)
+	if (!MDLL_AllowLagCompensation() || sv_unlag->value == 0.0f || !_host_client.lw() || !_host_client.lc())
 	{
 		RETURN_META(MRES_IGNORED);
 	}
 
-	if (api->GetMaxClients() <= 1 || !_host_client->active)
+	if (api->GetMaxClients() <= 1 || !_host_client.active())
 		RETURN_META(MRES_IGNORED);
 
 	nofind = 0;
 
-	size_t frame_index = SV_UPDATE_MASK & (_host_client->netchan.incoming_acknowledged);
-	frame = &_host_client->frames[frame_index];
+	size_t frame_index = SV_UPDATE_MASK & (_host_client.incoming_acknowledged());
+	const int num_entities = _host_client.num_entities(frame_index);
+	entity_state_t* entities = _host_client.entities(frame_index);
 
-	for (i = 0; i < frame->entities.num_entities; i++)
+	for (i = 0; i < num_entities; i++)
 	{
-		state = &frame->entities.entities[i];
+		state = &entities[i];
 
 		if (state->number <= 0)
 			continue;
@@ -194,8 +193,8 @@ void (PlayerPreThinkPre)(edict_t* pEntity)
 			break; // players are always in the beginning of the list, no need to look more
 
 
-		cl = api->GetClient(state->number - 1);
-		if (cl == _host_client || !cl->active)
+		const auto cl = api->GetClient(state->number - 1);
+		if (cl == _host_client || !cl.active())
 			continue;
 
 		player_params[state->number - 1] = player_params_history[host_id].hist[frame_index][state->number - 1];		
@@ -215,20 +214,20 @@ void (PlayerPreThinkPre)(edict_t* pEntity)
 				});
 		}
 #if 0
-		if (i == 1 && cl->edict->v.modelindex)
+		if (i == 1 && cl.edict()->v.modelindex)
 		{
-			auto model = api->GetModel(cl->edict->v.modelindex);
+			auto model = api->GetModel(cl.edict()->v.modelindex);
 		
 			CS_StudioSetupBones(
 				model,
-				cl->edict->v.frame,
-				cl->edict->v.sequence,
-				cl->edict->v.angles,
-				cl->edict->v.origin,
-				cl->edict->v.controller,
-				cl->edict->v.blending,
+				cl.edict()->v.frame,
+				cl.edict()->v.sequence,
+				cl.edict()->v.angles,
+				cl.edict()->v.origin,
+				cl.edict()->v.controller,
+				cl.edict()->v.blending,
 				-1,
-				cl->edict);
+				cl.edict());
 
 		}
 #endif
@@ -711,7 +710,7 @@ float CL_PureOrigin(int host, int target, float t, vec3_t& outorigin, vec3_t& ou
 	if (host)
 	{
 		const auto _host_client = api->GetClient(host-1);
-		CL_FindInterpolationUpdates(host, target, (_host_client->netchan.outgoing_sequence + 1), t, &ph0, &ph1);
+		CL_FindInterpolationUpdates(host, target, (_host_client.outgoing_sequence() + 1), t, &ph0, &ph1);
 	}
 	else
 	{
@@ -818,7 +817,7 @@ void ProcessAnimParams(int id, int host_id, player_anim_params_s& params, player
 		if (host_id)
 		{	
 			const auto _host_client = api->GetClient(host_id - 1);
-			t -= (_host_client->lastcmd.lerp_msec) * 0.001f;
+			t -= _host_client.lerp_msec() * 0.001f;
 		}
 		else
 		{
@@ -913,7 +912,7 @@ void PlayerPostThinkPost(edict_t* pEntity)
 	for (int id = 1; id <= maxclients; id++)
 	{
 		auto cl = api->GetClient(id - 1);
-		if (!cl || !cl->active)
+		if (!cl || !cl.active())
 			continue;
 
 		size_t frame_index = SV_UPDATE_MASK & (ServerFrameId);
@@ -935,8 +934,8 @@ int	(AddToFullPackPost)(struct entity_state_s* state, int e, edict_t* ent, edict
 	}
 	auto id = ENTINDEX(ent) - 1;
 	ProcessAnimParams(id, host_id,
-		player_params_history[host_id].hist[SV_UPDATE_MASK & (_host_client->netchan.outgoing_sequence)][id],
-		player_params_history[host_id].hist[SV_UPDATE_MASK & (_host_client->netchan.outgoing_sequence - 1)][id],
+		player_params_history[host_id].hist[SV_UPDATE_MASK & (_host_client.outgoing_sequence())][id],
+		player_params_history[host_id].hist[SV_UPDATE_MASK & (_host_client.outgoing_sequence() - 1)][id],
 		state);
 
 	RETURN_META_VALUE(MRES_IGNORED, 0);
